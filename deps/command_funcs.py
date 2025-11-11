@@ -1,4 +1,5 @@
 from deps.address_book import AddressBook, Record
+from deps.fields import ValidationError
 
 
 def input_error(func):
@@ -9,8 +10,14 @@ def input_error(func):
     def inner(*args, **kwargs):
         try:
             return func(*args, **kwargs)
+        except ValidationError as e:
+            # Handle custom validation errors
+            return str(e)
         except (ValueError, IndexError):
-            return "Invalid command usage. Please see the correct usage and try again"
+            return "Invalid command usage. Please see the correct usage and try again."
+        except Exception as e:
+            # Handle any unexpected errors
+            return f"An unexpected error occurred: {str(e)}"
 
     return inner
 
@@ -27,6 +34,9 @@ def parse_input(user_input):
 
 @input_error
 def add_contact(args: list[str], book: AddressBook):
+    """
+    Add a new contact or add a phone to an existing contact.
+    """
     name, phone, *_ = args
     record = book.find(name)
     message = "Contact updated."
@@ -36,7 +46,10 @@ def add_contact(args: list[str], book: AddressBook):
         book.add_record(record)
         message = "Contact added."
     if phone:
-        record.add_phone(phone)
+        if record.find_phone(phone) is None:
+            record.add_phone(phone)
+        else:
+            message = "Phone number already exists for this contact."
     return message
 
 
@@ -50,6 +63,12 @@ def change_contact(args: list[str], book: AddressBook):
     record = book.find(name)
     if record is None:
         return "Contact does not exist."
+
+    if record.find_phone(old_phone) is None:
+        return "Phone number not found."
+
+    if record.find_phone(new_phone) is not None:
+        return "Phone number already exists."
 
     record.edit_phone(old_phone, new_phone)
     return "Contact updated."
@@ -84,6 +103,9 @@ def show_all(book: AddressBook) -> str:
 
 @input_error
 def add_birthday(args: list[str], book: AddressBook) -> str:
+    """
+    Add a birthday to an existing contact.
+    """
     name, birthday, *_ = args
 
     record = book.find(name)
@@ -96,6 +118,9 @@ def add_birthday(args: list[str], book: AddressBook) -> str:
 
 @input_error
 def show_birthday(args: list[str], book: AddressBook) -> str:
+    """
+    Show the birthday of a contact.
+    """
     name, *_ = args
 
     record = book.find(name)
@@ -109,6 +134,9 @@ def show_birthday(args: list[str], book: AddressBook) -> str:
 
 
 def birthdays(book: AddressBook) -> str:
+    """
+    Show upcoming birthdays within the next 7 days.
+    """
     upcoming_birthdays = book.get_upcoming_birthdays()
     result = []
 

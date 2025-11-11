@@ -46,9 +46,12 @@ def main():
                 Invalid command. Available commands:
                 hello
                 add <name> <phone>
-                change <name> <new_phone>
+                change <name> <old_phone> <new_phone>
                 phone <name>
                 all
+                add-birthday <name> <DD.MM.YYYY>
+                show-birthday <name>
+                birthdays
                 close
                 exit
                 """.strip()
